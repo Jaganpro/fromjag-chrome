@@ -254,6 +254,14 @@ async function main() {
                 `Horizontal overflow at 375 on ${pagePath} (${theme.id}): scrollWidth ${overflow.scrollWidth} > clientWidth ${overflow.clientWidth}`,
               );
             }
+
+            const compactCaption = await page.locator('.plate-index__caption--compact').innerText();
+            const compactParts = compactCaption.split(' · ').map((part) => part.trim()).filter(Boolean);
+            if (compactParts.length < 3) {
+              failures.push(
+                `Compact caption at 375 on ${pagePath} (${theme.id}) dropped the terroir: "${compactCaption}"`,
+              );
+            }
           }
 
           if (args.pixelCompare) {

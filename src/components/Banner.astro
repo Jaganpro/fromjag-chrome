@@ -8,6 +8,7 @@ interface Props {
   artMeta?: ArtPostMeta;
   region?: string;
   coords?: string;
+  terroirLabel?: string;
   band?: 'header' | 'footer';
 }
 
@@ -16,6 +17,7 @@ const {
   artMeta,
   region,
   coords,
+  terroirLabel,
   band = 'header',
 } = Astro.props;
 
@@ -32,7 +34,7 @@ const scene = band === 'header'
         data-scene={scene}
         aria-hidden="true"
       />
-      <PlateIndex site={site} region={region} coords={coords} />
+      <PlateIndex site={site} region={region} coords={coords} terroirLabel={terroirLabel} />
     </div>
   ) : (
     <div class="art-band art-band--footer" aria-hidden="true">

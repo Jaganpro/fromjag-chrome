@@ -1,0 +1,19 @@
+---
+import SiteChrome from 'fromjag-chrome/components/SiteChrome.astro';
+
+const nav = [
+  { href: '/', label: 'Home' },
+  { href: '/about', label: 'About' },
+];
+---
+
+<SiteChrome
+  site="river-house"
+  nav={nav}
+  title="The River House · fromjag-chrome demo"
+  description="Long plate name used to check the compact caption at 375px."
+  siteName="The River House"
+>
+  <h1>River House caption</h1>
+  <p>This route uses the longest plate name so the compact banner caption can be checked at 375px.</p>
+</SiteChrome>

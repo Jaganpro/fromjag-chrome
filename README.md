@@ -7,7 +7,7 @@ This repository contains design code that is already public on the live sites.
 ## Install
 
 ```bash
-npm install github:Jaganpro/fromjag-chrome#v1.0.0
+npm install github:Jaganpro/fromjag-chrome#v1.1.0
 ```
 
 No build step runs at install time, and the GitHub tag is public, so no auth is required. The package works with Astro 5. Import only the pieces a page needs; unused components and the garden runtime stay out of the bundle.
@@ -29,6 +29,24 @@ Full document chrome: pre-paint theme script, garden banner, header, content she
 | `copyright` | `string` | Default `Copyright 2026 · Jag` |
 | `brand` | `string` | Default `Jag` |
 | `wide` | `boolean` | Wider content shell |
+| `siteName` | `string` | `og:site_name`. Defaults to the current plate name |
+| `twitterCard` | `'summary' \| 'summary_large_image'` | Default `summary` |
+| `ogImage` | `string` | Optional `og:image` |
+| `twitterImage` | `string` | Optional `twitter:image`. Falls back to `ogImage` |
+| `viewTransitions` | `boolean` | Astro `ClientRouter`. Default `true` |
+| `fontPreload` | `boolean` | Preload `/fonts/JagPress-Regular.woff2` and Italic. Default `true` |
+| `canonicalUrl` | `string` | Optional canonical URL |
+| `ogType` | `'website' \| 'article'` | Default `website` |
+| `noIndex` | `boolean` | Adds `noindex, nofollow` |
+
+`<SiteChrome>` also exposes a named `head` slot for extra tags:
+
+```astro
+<SiteChrome site="cellar" nav={nav} title="The Cellar" siteName="The Cellar" twitterCard="summary">
+  <link slot="head" rel="alternate" type="application/rss+xml" href="/rss.xml" />
+  <h1>Hello</h1>
+</SiteChrome>
+```
 
 ```astro
 ---
@@ -100,7 +118,7 @@ export default defineConfig({
 
 ## Adopt the package in a site
 
-1. Install the tag: `npm install github:Jaganpro/fromjag-chrome#v1.0.0`
+1. Install the tag: `npm install github:Jaganpro/fromjag-chrome#v1.1.0`
 2. Replace the copied banner, header, footer, plate index, theme script, tokens, and chrome CSS with the components above.
 3. Keep page-specific CSS in the site repo.
 4. Pass that site's `site` key and `nav` links.
@@ -133,7 +151,7 @@ on:
 
 jobs:
   visual-check:
-    uses: Jaganpro/fromjag-chrome/.github/workflows/visual-check.yml@v1.0.0
+    uses: Jaganpro/fromjag-chrome/.github/workflows/visual-check.yml@v1.1.0
     with:
       pages: '/,/about'
 ```
@@ -172,4 +190,21 @@ node ../scripts/visual-check.mjs --dist dist --pages /,/about --out visual-check
 
 ## Release
 
-`v1.0.0` is the install tag. Bump `package.json`, tag, and push the tag when chrome changes.
+`v1.1.0` is the install tag. Bump `package.json`, tag, and push the tag when chrome changes.
+
+## Upgrade from v1.0.0
+
+v1.1.0 is backward compatible. Existing `<SiteChrome site nav title>` usage keeps working.
+
+To adopt v1.1.0 in a site:
+
+1. Change the dependency to `github:Jaganpro/fromjag-chrome#v1.1.0` and run `npm install`.
+2. Point the caller workflow at `@v1.1.0`.
+3. Optional, but recommended so Open Graph matches the old layouts:
+   - Pass `siteName` with the site's public name (`The Cellar`, `The River House`, and so on). If omitted, `og:site_name` uses the plate name.
+   - Pass `twitterCard="summary_large_image"` on sites that used that card.
+   - Pass `ogImage` / `twitterImage` when a page has a share image.
+   - Put extra head tags in `<Fragment slot="head">` or `slot="head"` on a child element.
+4. Keep the `fromjag-chrome/astro` integration so the Jag Press preloads resolve at `/fonts/JagPress-*.woff2`.
+
+v1.1.0 restores the compact banner caption terroir (`Pl. IV · The Cellar · Burgundy`), stamps the current site plate on the footer garden band, and puts `ClientRouter`, `og:site_name`, Twitter card tags, and Jag Press preloads back on `<SiteChrome>`.

@@ -1,4 +1,5 @@
 ---
+import { ClientRouter } from 'astro:transitions';
 import type { ArtPostMeta, SeasonName, TerroirName } from '../art/types';
 import { TERROIR_PROFILES } from '../art/primitives/marginalia';
 import { getPlate, plateCaptionPrefix, type PlateId } from '../plates';
@@ -21,6 +22,15 @@ interface Props {
   canonicalUrl?: string;
   ogType?: 'website' | 'article';
   noIndex?: boolean;
+  /** Open Graph site name. Defaults to the current plate name. */
+  siteName?: string;
+  twitterCard?: 'summary' | 'summary_large_image';
+  ogImage?: string;
+  twitterImage?: string;
+  /** Astro view transitions. Default true, matching the pre-package sites. */
+  viewTransitions?: boolean;
+  /** Preload Jag Press from `/fonts`, which the fromjag-chrome integration copies. */
+  fontPreload?: boolean;
 }
 
 const {
@@ -36,6 +46,12 @@ const {
   canonicalUrl,
   ogType = 'website',
   noIndex = false,
+  siteName,
+  twitterCard = 'summary',
+  ogImage,
+  twitterImage,
+  viewTransitions = true,
+  fontPreload = true,
 } = Astro.props;
 
 const plate = getPlate(site);
@@ -66,6 +82,8 @@ function resolvePlateTerroir(terroir?: TerroirName, season?: SeasonName): Terroi
 
 const plateTerroir = TERROIR_PROFILES[resolvePlateTerroir(resolvedMeta.terroir, resolvedMeta.season)];
 const canonical = canonicalUrl || new URL(Astro.url.pathname, Astro.site ?? plate.href).toString();
+const resolvedSiteName = siteName || plate.name;
+const resolvedTwitterImage = twitterImage || ogImage;
 ---
 
 <!doctype html>
@@ -78,11 +96,23 @@ const canonical = canonicalUrl || new URL(Astro.url.pathname, Astro.site ?? plat
     {noIndex && <meta name="robots" content="noindex, nofollow" />}
     <link rel="canonical" href={canonical} />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    {fontPreload && (
+      <>
+        <link rel="preload" href="/fonts/JagPress-Regular.woff2" as="font" type="font/woff2" crossorigin />
+        <link rel="preload" href="/fonts/JagPress-Italic.woff2" as="font" type="font/woff2" crossorigin />
+      </>
+    )}
 
+    <meta property="og:site_name" content={resolvedSiteName} />
     <meta property="og:title" content={title} />
     {description && <meta property="og:description" content={description} />}
     <meta property="og:type" content={ogType} />
     <meta property="og:url" content={canonical} />
+    {ogImage && <meta property="og:image" content={ogImage} />}
+    <meta name="twitter:card" content={twitterCard} />
+    <meta name="twitter:title" content={title} />
+    {description && <meta name="twitter:description" content={description} />}
+    {resolvedTwitterImage && <meta name="twitter:image" content={resolvedTwitterImage} />}
 
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -90,7 +120,9 @@ const canonical = canonicalUrl || new URL(Astro.url.pathname, Astro.site ?? plat
       href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..500&family=Noto+Serif+Tamil:wght@400;500&display=swap"
       rel="stylesheet"
     />
+    {viewTransitions && <ClientRouter />}
     <ThemeScript />
+    <slot name="head" />
   </head>
   <body>
     <script
@@ -105,6 +137,7 @@ const canonical = canonicalUrl || new URL(Astro.url.pathname, Astro.site ?? plat
         artMeta={resolvedMeta}
         region={plateTerroir.region}
         coords={plateTerroir.coords}
+        terroirLabel={plateTerroir.label}
       />
     )}
 

@@ -65,18 +65,39 @@ function openPlateIndex() {
   card.classList.add('is-open');
 }
 
+const TERROIR_LABELS: Record<string, string> = {
+  burgundy: 'Burgundy',
+  piedmont: 'Piedmont',
+  champagne: 'Champagne',
+  chablis: 'Chablis',
+};
+
 function syncPlateCaption() {
   const caption = document.querySelector<HTMLElement>('[data-plate-caption]');
-  if (!caption) return;
+  const compact = document.querySelector<HTMLElement>('[data-plate-caption-compact]');
   const override = document.documentElement.dataset.terroir;
-  const fallback = caption.dataset.defaultCaption;
-  if (!override || !TERROIR_CAPTIONS[override] || !fallback) {
-    if (fallback) caption.textContent = fallback;
-    return;
+  const next = override ? TERROIR_CAPTIONS[override] : undefined;
+  const nextLabel = override ? TERROIR_LABELS[override] : undefined;
+
+  if (caption) {
+    const fallback = caption.dataset.defaultCaption;
+    if (!next || !fallback) {
+      if (fallback) caption.textContent = fallback;
+    } else {
+      const plate = caption.dataset.platePrefix || '';
+      caption.textContent = plate ? `${plate} · ${next.region} · ${next.coords}` : fallback;
+    }
   }
-  const plate = caption.dataset.platePrefix || '';
-  const next = TERROIR_CAPTIONS[override];
-  caption.textContent = plate ? `${plate} · ${next.region} · ${next.coords}` : fallback;
+
+  if (compact) {
+    const fallback = compact.dataset.defaultCaption;
+    if (!nextLabel || !fallback) {
+      if (fallback) compact.textContent = fallback;
+    } else {
+      const plate = compact.dataset.platePrefix || '';
+      compact.textContent = plate ? `${plate} · ${nextLabel}` : fallback;
+    }
+  }
 }
 
 function bindPlateIndex() {
@@ -85,10 +106,16 @@ function bindPlateIndex() {
   trigger.dataset.bound = '1';
 
   const caption = root.querySelector<HTMLElement>('[data-plate-caption]');
+  const compact = root.querySelector<HTMLElement>('[data-plate-caption-compact]');
   if (caption && !caption.dataset.defaultCaption) {
     caption.dataset.defaultCaption = caption.textContent || '';
-    const prefix = (caption.textContent || '').split(' · ').slice(0, 2).join(' · ');
+    const prefix = caption.dataset.platePrefix || (caption.textContent || '').split(' · ').slice(0, 2).join(' · ');
     caption.dataset.platePrefix = prefix;
+  }
+  if (compact && !compact.dataset.defaultCaption) {
+    compact.dataset.defaultCaption = compact.textContent || '';
+    const prefix = compact.dataset.platePrefix || (compact.textContent || '').split(' · ').slice(0, 2).join(' · ');
+    compact.dataset.platePrefix = prefix;
   }
   syncPlateCaption();
 

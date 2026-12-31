@@ -33,6 +33,7 @@ import { createPainterStudy, drawPaintedFlower, type PainterStudy } from '../pri
 import {
   captureArchivalPlate,
   drawTerroirPlate,
+  plateNumberFromMeta,
   samplePranaBreath,
   type PlateHitZones,
   type TerroirProfile,
@@ -792,7 +793,12 @@ export function createGardenCanopyScene(): ArtScene {
         const sr = plateHitZones.shutterRect;
         if (x >= sr.x && x <= sr.x + sr.w && y >= sr.y && y <= sr.y + sr.h) {
           shutterFlash = 1.0;
-          captureArchivalPlate(ctx.canvas, currentProfile, ctx.dark);
+          captureArchivalPlate(
+            ctx.canvas,
+            currentProfile,
+            ctx.dark,
+            plateNumberFromMeta(ctx.meta.plate, currentProfile.plateNumber),
+          );
           notes.push({
             text: `Plate captured · ${currentProfile.label} · ƒ/1.4`,
             x: sr.x - 40,
