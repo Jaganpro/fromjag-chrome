@@ -70,6 +70,7 @@ jobs:
               ARGS+=(--baseline-dir "${{ inputs.baseline-dir }}")
             fi
           fi
+          export NODE_PATH="$PWD/node_modules${NODE_PATH:+:$NODE_PATH}"
           if [ -f node_modules/fromjag-chrome/scripts/visual-check.mjs ]; then
             node node_modules/fromjag-chrome/scripts/visual-check.mjs "${ARGS[@]}"
           elif [ -f ../scripts/visual-check.mjs ]; then

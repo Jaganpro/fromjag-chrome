@@ -9,6 +9,7 @@
  */
 import { createServer } from 'node:http';
 import { createReadStream, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -108,12 +109,21 @@ function slug(page) {
   return page === '/' ? 'home' : page.replace(/^\//, '').replace(/\/$/, '').replace(/\//g, '-');
 }
 
+function requireFromSite(name) {
+  const require = createRequire(join(process.cwd(), 'package.json'));
+  try {
+    return require(name);
+  } catch {
+    return createRequire(import.meta.url)(name);
+  }
+}
+
 async function loadPlaywright() {
   try {
-    return await import('playwright');
+    return requireFromSite('playwright');
   } catch {
     try {
-      return await import('playwright-core');
+      return requireFromSite('playwright-core');
     } catch {
       throw new Error('Playwright is required. Install it with: npm install -D playwright && npx playwright install chromium');
     }
@@ -161,8 +171,9 @@ async function compareChrome(page, baselinePath, actualPath, tolerance) {
   if (!existsSync(baselinePath)) {
     throw new Error(`Missing baseline ${baselinePath}`);
   }
-  const { PNG } = await import('pngjs');
-  const pixelmatch = (await import('pixelmatch')).default;
+  const { PNG } = requireFromSite('pngjs');
+  const pixelmatchModule = requireFromSite('pixelmatch');
+  const pixelmatch = pixelmatchModule.default ?? pixelmatchModule;
   const baseline = PNG.sync.read(readFileSync(baselinePath));
   const actual = PNG.sync.read(readFileSync(actualPath));
   if (baseline.width !== actual.width || baseline.height !== actual.height) {
