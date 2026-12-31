@@ -1,0 +1,17 @@
+---
+interface Props {
+  copyright?: string;
+}
+
+const { copyright = 'Copyright 2026 · Jag' } = Astro.props;
+---
+
+<footer class="site-footer">
+  <div class="footer-meta">
+    <p class="footer-copy">{copyright}</p>
+    <div class="theme-toggle" role="group" aria-label="Paper surface">
+      <button type="button" data-set-theme="light">paper</button>
+      <button type="button" data-set-theme="dark">night</button>
+    </div>
+  </div>
+</footer>

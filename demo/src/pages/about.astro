@@ -1,0 +1,18 @@
+---
+import SiteChrome from 'fromjag-chrome/components/SiteChrome.astro';
+
+const nav = [
+  { href: '/', label: 'Home' },
+  { href: '/about', label: 'About' },
+];
+---
+
+<SiteChrome
+  site="blog"
+  nav={nav}
+  title="About · fromjag-chrome demo"
+  description="About page for the shared chrome demo."
+>
+  <h1>About this demo</h1>
+  <p>A second route so the visual check can screenshot more than the home page.</p>
+</SiteChrome>

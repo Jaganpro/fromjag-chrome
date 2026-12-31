@@ -1,0 +1,87 @@
+name: fromjag visual check
+
+on:
+  workflow_call:
+    inputs:
+      working-directory:
+        description: Directory of the Astro site to build
+        type: string
+        default: '.'
+      pages:
+        description: Comma-separated paths to screenshot and check
+        type: string
+        default: '/'
+      dist-dir:
+        description: Build output directory, relative to working-directory
+        type: string
+        default: 'dist'
+      node-version:
+        description: Node.js version
+        type: string
+        default: '22'
+      pixel-compare:
+        description: Compare the shared chrome region against baselines
+        type: boolean
+        default: false
+      baseline-dir:
+        description: Directory of chrome baseline PNGs
+        type: string
+        default: ''
+      tolerance:
+        description: Allowed mismatched pixel ratio for chrome comparison
+        type: string
+        default: '0.04'
+
+jobs:
+  fromjag-visual-check:
+    name: fromjag-visual-check
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ${{ inputs.working-directory }}
+    steps:
+      - name: Check out calling repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ inputs.node-version }}
+          cache: npm
+          cache-dependency-path: ${{ inputs.working-directory }}/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build site
+        run: npm run build
+
+      - name: Install Playwright and pixel helpers
+        run: |
+          npm install --no-save playwright pngjs pixelmatch
+          npx playwright install --with-deps chromium
+
+      - name: Run visual check
+        run: |
+          ARGS=(--dist "${{ inputs.dist-dir }}" --pages "${{ inputs.pages }}" --out visual-check-artifacts)
+          if [ "${{ inputs.pixel-compare }}" = "true" ]; then
+            ARGS+=(--pixel-compare --tolerance "${{ inputs.tolerance }}")
+            if [ -n "${{ inputs.baseline-dir }}" ]; then
+              ARGS+=(--baseline-dir "${{ inputs.baseline-dir }}")
+            fi
+          fi
+          if [ -f node_modules/fromjag-chrome/scripts/visual-check.mjs ]; then
+            node node_modules/fromjag-chrome/scripts/visual-check.mjs "${ARGS[@]}"
+          elif [ -f ../scripts/visual-check.mjs ]; then
+            node ../scripts/visual-check.mjs "${ARGS[@]}"
+          else
+            node scripts/visual-check.mjs "${ARGS[@]}"
+          fi
+
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fromjag-visual-check
+          path: ${{ inputs.working-directory }}/visual-check-artifacts
+          if-no-files-found: ignore

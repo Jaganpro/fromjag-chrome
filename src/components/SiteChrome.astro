@@ -1,0 +1,127 @@
+---
+import type { ArtPostMeta, SeasonName, TerroirName } from '../art/types';
+import { TERROIR_PROFILES } from '../art/primitives/marginalia';
+import { getPlate, plateCaptionPrefix, type PlateId } from '../plates';
+import Banner from './Banner.astro';
+import SiteFooter from './SiteFooter.astro';
+import SiteHeader, { type NavLink } from './SiteHeader.astro';
+import ThemeScript from './ThemeScript.astro';
+import '../styles/chrome-bundle.css';
+
+interface Props {
+  site: PlateId;
+  nav: NavLink[];
+  title: string;
+  description?: string;
+  artMeta?: ArtPostMeta;
+  showArtBands?: boolean;
+  copyright?: string;
+  brand?: string;
+  wide?: boolean;
+  canonicalUrl?: string;
+  ogType?: 'website' | 'article';
+  noIndex?: boolean;
+}
+
+const {
+  site,
+  nav,
+  title,
+  description = '',
+  artMeta,
+  showArtBands = true,
+  copyright = 'Copyright 2026 · Jag',
+  brand = 'Jag',
+  wide = false,
+  canonicalUrl,
+  ogType = 'website',
+  noIndex = false,
+} = Astro.props;
+
+const plate = getPlate(site);
+const resolvedMeta: ArtPostMeta = {
+  slug: artMeta?.slug || site,
+  title: artMeta?.title || title,
+  tags: artMeta?.tags || [site],
+  header: artMeta?.header || 'garden-canopy',
+  footer: artMeta?.footer || 'garden-meadow',
+  terroir: artMeta?.terroir || 'burgundy',
+  season: artMeta?.season,
+  energy: artMeta?.energy ?? 0.48,
+  seed: artMeta?.seed,
+  plate: artMeta?.plate || plateCaptionPrefix(site),
+  palette: artMeta?.palette,
+  motifs: artMeta?.motifs,
+  flowers: artMeta?.flowers,
+  monogram: artMeta?.monogram,
+};
+
+function resolvePlateTerroir(terroir?: TerroirName, season?: SeasonName): TerroirName {
+  if (terroir) return terroir;
+  if (season === 'autumn') return 'piedmont';
+  if (season === 'spring') return 'champagne';
+  if (season === 'winter') return 'chablis';
+  return 'burgundy';
+}
+
+const plateTerroir = TERROIR_PROFILES[resolvePlateTerroir(resolvedMeta.terroir, resolvedMeta.season)];
+const canonical = canonicalUrl || new URL(Astro.url.pathname, Astro.site ?? plate.href).toString();
+---
+
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    {description && <meta name="description" content={description} />}
+    {noIndex && <meta name="robots" content="noindex, nofollow" />}
+    <link rel="canonical" href={canonical} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+
+    <meta property="og:title" content={title} />
+    {description && <meta property="og:description" content={description} />}
+    <meta property="og:type" content={ogType} />
+    <meta property="og:url" content={canonical} />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..500&family=Noto+Serif+Tamil:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <ThemeScript />
+  </head>
+  <body>
+    <script
+      id="art-meta"
+      type="application/json"
+      set:html={JSON.stringify(resolvedMeta)}
+    />
+
+    {showArtBands && (
+      <Banner
+        site={site}
+        artMeta={resolvedMeta}
+        region={plateTerroir.region}
+        coords={plateTerroir.coords}
+      />
+    )}
+
+    <SiteHeader nav={nav} brand={brand} />
+
+    <div class:list={['shell', wide && 'shell--wide']}>
+      <main>
+        <slot />
+      </main>
+    </div>
+
+    <SiteFooter copyright={copyright} />
+
+    {showArtBands && <Banner site={site} artMeta={resolvedMeta} band="footer" />}
+
+    <script>
+      import '../chrome-client';
+    </script>
+  </body>
+</html>

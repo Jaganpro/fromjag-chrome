@@ -1,0 +1,45 @@
+---
+import type { ArtPostMeta } from '../art/types';
+import type { PlateId } from '../plates';
+import PlateIndex from './PlateIndex.astro';
+
+interface Props {
+  site: PlateId;
+  artMeta?: ArtPostMeta;
+  region?: string;
+  coords?: string;
+  band?: 'header' | 'footer';
+}
+
+const {
+  site,
+  artMeta,
+  region,
+  coords,
+  band = 'header',
+} = Astro.props;
+
+const scene = band === 'header'
+  ? (artMeta?.header || 'garden-canopy')
+  : (artMeta?.footer || 'garden-meadow');
+---
+
+{
+  band === 'header' ? (
+    <div class="art-band art-band--header">
+      <canvas
+        data-art-band="header"
+        data-scene={scene}
+        aria-hidden="true"
+      />
+      <PlateIndex site={site} region={region} coords={coords} />
+    </div>
+  ) : (
+    <div class="art-band art-band--footer" aria-hidden="true">
+      <canvas
+        data-art-band="footer"
+        data-scene={scene}
+      />
+    </div>
+  )
+}
