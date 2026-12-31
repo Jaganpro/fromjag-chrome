@@ -10,5 +10,5 @@ jobs:
     uses: ./.github/workflows/visual-check.yml
     with:
       working-directory: demo
-      pages: '/,/about'
+      pages: '/,/about,/river-house'
       pixel-compare: false

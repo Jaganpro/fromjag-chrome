@@ -789,6 +789,11 @@ export interface PlateHitZones {
  * and the understated photography aperture mark (`ƒ/1.4 ⌜⌝`) in the upper-right of the
  * bottom meadow, returning hit zones so tapping cycles Terroir or captures an archival plate.
  */
+export function plateNumberFromMeta(plate?: string, fallback = 'Pl. I'): string {
+  const match = plate?.match(/^Pl\.\s*[IVXLC]+/i);
+  return match ? match[0].replace(/\s+/, ' ') : fallback;
+}
+
 export function drawTerroirPlate(
   ctx: CanvasRenderingContext2D,
   profile: TerroirProfile,
@@ -796,13 +801,14 @@ export function drawTerroirPlate(
   dark: boolean,
   shutterFlash: number,
   y = 34,
-  options?: { omitLabel?: boolean },
+  options?: { omitLabel?: boolean; plateNumber?: string },
 ): PlateHitZones {
   const compact = width < 560;
   const omitLabel = options?.omitLabel === true;
+  const plateNumber = options?.plateNumber || profile.plateNumber;
   const label = compact
-    ? `${profile.plateNumber} · ${profile.label}`
-    : `${profile.plateNumber} · ${profile.region} · ${profile.coords}`;
+    ? `${plateNumber} · ${profile.label}`
+    : `${plateNumber} · ${profile.region} · ${profile.coords}`;
 
   ctx.save();
   const px = compact ? 14.5 : 17;
@@ -881,6 +887,7 @@ export function captureArchivalPlate(
   sourceCanvas: HTMLCanvasElement,
   profile: TerroirProfile,
   dark: boolean,
+  plateNumber = profile.plateNumber,
 ): void {
   const pad = 42;
   const footerH = 68;
@@ -911,7 +918,7 @@ export function captureArchivalPlate(
   g.textAlign = 'right';
   const dateStr = new Date().toISOString().slice(0, 10);
   g.fillText(
-    `${profile.plateNumber} · ${profile.region} · ${profile.coords} · ${dateStr}`,
+    `${plateNumber} · ${profile.region} · ${profile.coords} · ${dateStr}`,
     out.width - pad,
     textY,
   );

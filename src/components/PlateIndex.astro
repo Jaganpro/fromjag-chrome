@@ -1,16 +1,29 @@
 ---
-import { formatPlateCaption, getPlate, PLATES, plateCaptionPrefix, type PlateId } from '../plates';
+import {
+  formatCompactPlateCaption,
+  formatPlateCaption,
+  getPlate,
+  PLATES,
+  plateCaptionPrefix,
+  type PlateId,
+} from '../plates';
 
 interface Props {
   site: PlateId;
   region?: string;
   coords?: string;
+  terroirLabel?: string;
 }
 
-const { site, region = 'Côte de Nuits', coords = '47°10′N 4°57′E' } = Astro.props;
+const {
+  site,
+  region = 'Côte de Nuits',
+  coords = '47°10′N 4°57′E',
+  terroirLabel = 'Burgundy',
+} = Astro.props;
 const current = getPlate(site);
 const caption = formatPlateCaption(site, region, coords);
-const compactCaption = plateCaptionPrefix(site);
+const compactCaption = formatCompactPlateCaption(site, terroirLabel);
 ---
 
 <div class="plate-index" data-plate-index>
@@ -22,8 +35,8 @@ const compactCaption = plateCaptionPrefix(site);
     aria-controls="plate-index-card"
     aria-label="List of plates"
   >
-    <span class="plate-index__caption plate-index__caption--full" data-plate-caption>{caption}</span>
-    <span class="plate-index__caption plate-index__caption--compact">{compactCaption}</span>
+    <span class="plate-index__caption plate-index__caption--full" data-plate-caption data-plate-prefix={plateCaptionPrefix(site)}>{caption}</span>
+    <span class="plate-index__caption plate-index__caption--compact" data-plate-caption-compact data-plate-prefix={plateCaptionPrefix(site)}>{compactCaption}</span>
   </button>
 
   <div

@@ -36,9 +36,14 @@ export function plateCaptionPrefix(id: PlateId): string {
   return `Pl. ${plate.roman} · ${plate.name}`;
 }
 
+export function plateNumber(id: PlateId): string {
+  return `Pl. ${getPlate(id).roman}`;
+}
+
 export const DEFAULT_TERROIR = {
   region: 'Côte de Nuits',
   coords: '47°10′N 4°57′E',
+  label: 'Burgundy',
 } as const;
 
 export function formatPlateCaption(
@@ -47,4 +52,12 @@ export function formatPlateCaption(
   coords: string = DEFAULT_TERROIR.coords,
 ): string {
   return `${plateCaptionPrefix(id)} · ${region} · ${coords}`;
+}
+
+/** Compact banner caption used below the narrow breakpoint: plate, name, terroir. */
+export function formatCompactPlateCaption(
+  id: PlateId,
+  label: string = DEFAULT_TERROIR.label,
+): string {
+  return `${plateCaptionPrefix(id)} · ${label}`;
 }

@@ -41,6 +41,7 @@ import {
   createSaffronCrocusSprite,
   drawPerlage,
   drawTerroirPlate,
+  plateNumberFromMeta,
   samplePranaBreath,
   TERROIR_ORDER,
   type LandBotanicalSprite,
@@ -836,7 +837,12 @@ export function createGardenMeadowScene(): ArtScene {
         const sr = plateHitZones.shutterRect;
         if (x >= sr.x && x <= sr.x + sr.w && y >= sr.y && y <= sr.y + sr.h) {
           shutterFlash = 1.0;
-          captureArchivalPlate(ctx.canvas, currentProfile, ctx.dark);
+          captureArchivalPlate(
+            ctx.canvas,
+            currentProfile,
+            ctx.dark,
+            plateNumberFromMeta(ctx.meta.plate, currentProfile.plateNumber),
+          );
           notes.push({
             text: `Plate captured · ${currentProfile.label} · ƒ/1.4`,
             x: sr.x - 40,
@@ -1291,7 +1297,9 @@ export function createGardenMeadowScene(): ArtScene {
         'Copyright 2026 — Jag',
         width < 560,
       );
-      plateHitZones = drawTerroirPlate(g, currentProfile, width, dark, shutterFlash, 34);
+      plateHitZones = drawTerroirPlate(g, currentProfile, width, dark, shutterFlash, 34, {
+        plateNumber: plateNumberFromMeta(ctx.meta.plate, currentProfile.plateNumber),
+      });
 
       // 14. Whispered Renaissance Latin pencil notes on tap-to-plant or plate capture
       drawBotanicalNotes(g, notes, width, dark, dt);
