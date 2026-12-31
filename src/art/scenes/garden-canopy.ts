@@ -1175,14 +1175,16 @@ export function createGardenCanopyScene(): ArtScene {
         drawSunbeams(g, sunField, width, now, dt, still, prana.warmth);
       }
 
-      // Top Banner Plates: static "Copyright 2026 — Jag" (left) & interactive Terroir Field Plate + "⌜ƒ/1.4⌝" (right)
+      // Top Banner Plates: static colophon (left) & interactive Terroir Field Plate + "⌜ƒ/1.4⌝" (right)
+      const narrowColophon = width <= 480;
       drawJagColophonPlate(
         g,
         width < 560 ? 16 : 24,
         32,
         dark,
-        'Copyright 2026 — Jag',
+        narrowColophon ? '© 2026 · Jag' : 'Copyright 2026 — Jag',
         width < 560,
+        narrowColophon ? 12.5 : undefined,
       );
       plateHitZones = drawTerroirPlate(g, currentProfile, width, dark, shutterFlash, 32, {
         omitLabel: true,

@@ -163,4 +163,5 @@ if (document.readyState === 'loading') {
   bootChrome();
 }
 
+document.addEventListener('astro:after-swap', syncThemeButtons);
 document.addEventListener('astro:page-load', bootChrome);
