@@ -9,7 +9,8 @@ demo/public/fonts/
 visual-check-artifacts/
 playwright-report/
 test-results/
-package-lock.json
+/package-lock.json
+!demo/package-lock.json
 *.log
 .DS_Store
 
