@@ -1,6 +1,6 @@
 {
   "name": "fromjag-chrome",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "Shared banner, header, footer, plate index, and theme for the fromjag.com family of Astro sites.",
   "type": "module",
   "license": "MIT",
