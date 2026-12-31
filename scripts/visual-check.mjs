@@ -762,6 +762,7 @@ async function main() {
     }
   } finally {
     await driver.close();
+    server?.closeAllConnections?.();
     server?.close();
   }
 
@@ -773,6 +774,7 @@ async function main() {
   console.log(
     `fromjag-visual-check passed via ${driver.name} (dpr=${args.dpr}) for ${targets.map((t) => t.label).join(', ')}`,
   );
+  process.exit(0);
 }
 
 main().catch((err) => {
