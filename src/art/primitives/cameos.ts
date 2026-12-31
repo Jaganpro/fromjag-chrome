@@ -274,9 +274,10 @@ export function drawJagColophonPlate(
   dark: boolean,
   text = 'Copyright 2026 — Jag',
   compact = false,
+  fontSize?: number,
 ): void {
   ctx.save();
-  const px = compact ? 14.5 : 17;
+  const px = fontSize ?? (compact ? 14.5 : 17);
   ctx.font = `italic 500 ${px}px "Jag Press", Georgia, serif`;
   ctx.textAlign = 'left';
   ctx.textBaseline = 'alphabetic';

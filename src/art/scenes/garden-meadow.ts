@@ -1287,15 +1287,17 @@ export function createGardenMeadowScene(): ArtScene {
         drawSunbeams(g, sunField, width, now, dt, still, prana.warmth);
       }
 
-      // 13. Static "Copyright 2026 — Jag" colophon plate (left) symmetrically paired with the interactive
+      // 13. Static colophon plate (left) symmetrically paired with the interactive
       //     Terroir Field Plate ("Pl. I · Côte de Nuits · 47°10′N 4°57′E") + "⌜ƒ/1.4⌝" (right)!
+      const narrowColophon = width <= 480;
       drawJagColophonPlate(
         g,
         width < 560 ? 16 : 24,
         34,
         dark,
-        'Copyright 2026 — Jag',
+        narrowColophon ? '© 2026 · Jag' : 'Copyright 2026 — Jag',
         width < 560,
+        narrowColophon ? 12.5 : undefined,
       );
       plateHitZones = drawTerroirPlate(g, currentProfile, width, dark, shutterFlash, 34, {
         plateNumber: plateNumberFromMeta(ctx.meta.plate, currentProfile.plateNumber),

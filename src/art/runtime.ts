@@ -90,6 +90,10 @@ function parseTerroir(value: string | null | undefined): TerroirName | undefined
   return undefined;
 }
 
+function resolveCanvasDpr(): number {
+  return Math.min(window.devicePixelRatio || 1, 2);
+}
+
 export function mountSceneOnCanvas(
   canvas: HTMLCanvasElement,
   band: BandKind,
@@ -109,7 +113,7 @@ export function mountSceneOnCanvas(
 
   const dark = isDarkTheme();
   const rect = canvas.getBoundingClientRect();
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const dpr = resolveCanvasDpr();
   const width = Math.max(1, Math.round(rect.width || window.innerWidth));
   const height = Math.max(1, Math.round(rect.height || 220));
   canvas.width = Math.round(width * dpr);
@@ -147,6 +151,8 @@ export function mountSceneOnCanvas(
     invalidate: () => scheduleNow(),
   };
 
+  let destroyed = false;
+
   const mounted: MountedBand = {
     canvas,
     band,
@@ -171,9 +177,40 @@ export function mountSceneOnCanvas(
     }
   };
 
+  /**
+   * Self-heal canvas backing store & 2D transform before every paint.
+   * Prevents the 0.5x top-left-quadrant bug when Safari/Chrome reallocates
+   * or restores a Retina GPU canvas surface during View Transitions or zoom/monitor switches.
+   */
+  const ensureSurfaceSync = (): boolean => {
+    if (destroyed || !canvas.isConnected) return false;
+    const liveDpr = resolveCanvasDpr();
+    const r = canvas.getBoundingClientRect();
+    const liveW = Math.max(1, Math.round(r.width || context.width));
+    const liveH = Math.max(1, Math.round(r.height || context.height));
+    const expectedW = Math.round(liveW * liveDpr);
+    const expectedH = Math.round(liveH * liveDpr);
+    if (
+      liveDpr !== context.dpr ||
+      Math.abs(liveW - context.width) > 2 ||
+      Math.abs(liveH - context.height) > 2 ||
+      canvas.width !== expectedW ||
+      canvas.height !== expectedH
+    ) {
+      remount();
+      return false;
+    }
+    ctx2d.setTransform(context.dpr, 0, 0, context.dpr, 0, 0);
+    ctx2d.imageSmoothingEnabled = true;
+    ctx2d.imageSmoothingQuality = 'high';
+    return true;
+  };
+
   const step = (ts: number) => {
     mounted.rafId = 0;
-    if (!mounted.visible || document.hidden) return;
+    if (destroyed || !mounted.visible || document.hidden || !canvas.isConnected) return;
+    if (!ensureSurfaceSync()) return;
+
     const now = ts * 0.001;
     const rawDt = now - mounted.lastNow;
     const dt = rawDt > 0 && rawDt < 0.05 ? rawDt : 1 / 60;
@@ -195,7 +232,7 @@ export function mountSceneOnCanvas(
   };
 
   const scheduleNow = () => {
-    if (!mounted.visible || document.hidden) return;
+    if (destroyed || !mounted.visible || document.hidden || !canvas.isConnected) return;
     if (mounted.timerId) {
       window.clearTimeout(mounted.timerId);
       mounted.timerId = 0;
@@ -207,9 +244,10 @@ export function mountSceneOnCanvas(
   };
 
   const remount = () => {
+    if (destroyed || !canvas.isConnected) return;
     cancelScheduled();
     const r = canvas.getBoundingClientRect();
-    const nextDpr = Math.min(window.devicePixelRatio || 1, 2);
+    const nextDpr = resolveCanvasDpr();
     context.width = Math.max(1, Math.round(r.width || window.innerWidth));
     context.height = Math.max(1, Math.round(r.height || 220));
     context.dpr = nextDpr;
@@ -227,6 +265,7 @@ export function mountSceneOnCanvas(
       context.terroir = overrideTerroir;
     }
     scene.mount(context);
+    ctx2d.setTransform(nextDpr, 0, 0, nextDpr, 0, 0);
     scene.frame(context, performance.now() / 1000, 0.016);
     if (!context.still) scheduleNow();
   };
@@ -262,9 +301,37 @@ export function mountSceneOnCanvas(
     scene.onPointer?.(context, context.pointer.x, context.pointer.y, false);
   };
 
+  const onContextRestored = () => {
+    remount();
+  };
+
+  // Watch devicePixelRatio changes (e.g., dragging window between Retina & 1x monitors, or zoom)
+  let dprMediaQuery: MediaQueryList | null = null;
+  const onDprChange = () => {
+    armDprWatcher();
+    remount();
+  };
+  const armDprWatcher = () => {
+    if (dprMediaQuery) {
+      dprMediaQuery.removeEventListener('change', onDprChange);
+      dprMediaQuery = null;
+    }
+    if (destroyed || typeof window.matchMedia !== 'function') return;
+    const current = window.devicePixelRatio || 1;
+    dprMediaQuery = window.matchMedia(`(resolution: ${current}dppx)`);
+    dprMediaQuery.addEventListener('change', onDprChange, { once: true });
+  };
+  armDprWatcher();
+
   const resizeObs = new ResizeObserver(() => {
+    if (destroyed || !canvas.isConnected) return;
     const r = canvas.getBoundingClientRect();
-    if (Math.abs(r.width - context.width) > 2 || Math.abs(r.height - context.height) > 2) {
+    const liveDpr = resolveCanvasDpr();
+    if (
+      liveDpr !== context.dpr ||
+      Math.abs(r.width - context.width) > 2 ||
+      Math.abs(r.height - context.height) > 2
+    ) {
       remount();
     }
   });
@@ -273,7 +340,7 @@ export function mountSceneOnCanvas(
   const interObs = new IntersectionObserver(
     (entries) => {
       const entry = entries[0];
-      if (!entry) return;
+      if (!entry || destroyed) return;
       mounted.visible = entry.isIntersecting;
       if (mounted.visible && !context.still) scheduleNow();
       else cancelScheduled();
@@ -286,29 +353,38 @@ export function mountSceneOnCanvas(
   canvas.addEventListener('pointerdown', onDown, { passive: true });
   canvas.addEventListener('pointerleave', onLeave);
   canvas.addEventListener('pointercancel', onLeave);
+  canvas.addEventListener('contextrestored', onContextRestored);
 
   // Initial mount & draw
   scene.mount(context);
+  ctx2d.setTransform(dpr, 0, 0, dpr, 0, 0);
   scene.frame(context, performance.now() / 1000, 0.016);
   if (!context.still) scheduleNow();
 
   // Re-paint cleanly once custom "Jag Press" & "Noto Serif Tamil" webfonts finish loading
   if (typeof document !== 'undefined' && 'fonts' in document) {
     document.fonts.ready.then(() => {
-      if (mounted.visible) {
+      if (!destroyed && mounted.visible && ensureSurfaceSync()) {
         scene.frame(context, performance.now() / 1000, 0.016);
       }
     });
   }
 
   mounted.destroy = () => {
+    destroyed = true;
     cancelScheduled();
+    if (dprMediaQuery) {
+      dprMediaQuery.removeEventListener('change', onDprChange);
+      dprMediaQuery = null;
+    }
     resizeObs.disconnect();
     interObs.disconnect();
     canvas.removeEventListener('pointermove', onMove);
     canvas.removeEventListener('pointerdown', onDown);
     canvas.removeEventListener('pointerleave', onLeave);
     canvas.removeEventListener('pointercancel', onLeave);
+    canvas.removeEventListener('contextrestored', onContextRestored);
+    delete (canvas as HTMLCanvasElement & { __remountArt?: () => void }).__remountArt;
     scene.destroy?.();
   };
 
@@ -316,36 +392,71 @@ export function mountSceneOnCanvas(
   return mounted;
 }
 
-export function bootPageArt(): void {
+export function teardownPageArt(): void {
   for (const b of activeBands) b.destroy();
   activeBands = [];
   cleanupBlooms?.();
+  cleanupBlooms = null;
+}
 
+export function bootPageArt(): void {
   applyPaperGrain(isDarkTheme());
 
   const meta = readPageMeta();
   const params = new URLSearchParams(window.location.search);
+  const canvases = Array.from(document.querySelectorAll<HTMLCanvasElement>('canvas[data-art-band]'));
 
-  const canvases = document.querySelectorAll<HTMLCanvasElement>('canvas[data-art-band]');
-  for (const canvas of canvases) {
-    const band = (canvas.dataset.artBand as BandKind) || 'header';
-    const overrideParam = band === 'header' ? params.get('header') : params.get('footer');
-    const sceneId = (overrideParam ||
-      canvas.dataset.scene ||
-      (band === 'header' ? meta.header || 'garden-canopy' : meta.footer || 'garden-meadow')) as SceneId;
+  // Idempotent guard: avoid tearing down & re-allocating live canvases on duplicate boot
+  // (e.g., module evaluation immediately followed by Astro ClientRouter's initial astro:page-load).
+  const alreadyMounted =
+    activeBands.length === canvases.length &&
+    activeBands.length > 0 &&
+    activeBands.every((b, idx) => {
+      const c = canvases[idx];
+      if (!c || b.canvas !== c || !c.isConnected) return false;
+      const band = (c.dataset.artBand as BandKind) || 'header';
+      const overrideParam = band === 'header' ? params.get('header') : params.get('footer');
+      const sceneId = (overrideParam ||
+        c.dataset.scene ||
+        (band === 'header' ? meta.header || 'garden-canopy' : meta.footer || 'garden-meadow')) as SceneId;
+      return b.sceneId === sceneId && b.context.dark === isDarkTheme() && b.context.meta.slug === meta.slug;
+    });
 
-    const mounted = mountSceneOnCanvas(canvas, band, sceneId, meta);
-    if (mounted) activeBands.push(mounted);
+  if (alreadyMounted) {
+    for (const b of activeBands) b.context.invalidate();
+  } else {
+    teardownPageArt();
+    for (const canvas of canvases) {
+      const band = (canvas.dataset.artBand as BandKind) || 'header';
+      const overrideParam = band === 'header' ? params.get('header') : params.get('footer');
+      const sceneId = (overrideParam ||
+        canvas.dataset.scene ||
+        (band === 'header' ? meta.header || 'garden-canopy' : meta.footer || 'garden-meadow')) as SceneId;
+
+      const mounted = mountSceneOnCanvas(canvas, band, sceneId, meta);
+      if (mounted) activeBands.push(mounted);
+    }
+    cleanupBlooms = mountTitleBlooms(isDarkTheme());
   }
-
-  cleanupBlooms = mountTitleBlooms(isDarkTheme());
 
   if (!observersAttached) {
     observersAttached = true;
 
+    // Tear down before Astro View Transition swaps <body> so themeObs never remounts detached canvases
+    // and GPU canvas surfaces are released before allocating the incoming page's canvases.
+    document.addEventListener('astro:before-swap', () => {
+      teardownPageArt();
+    });
+
+    // Re-apply paper grain right after swapRootAttributes() strips inline style on <html>.
+    document.addEventListener('astro:after-swap', () => {
+      applyPaperGrain(isDarkTheme());
+    });
+
     const refreshAll = () => {
       applyPaperGrain(isDarkTheme());
       for (const b of activeBands) {
+        if (!b.canvas.isConnected) continue;
         const fn = (b.canvas as HTMLCanvasElement & { __remountArt?: () => void }).__remountArt;
         fn?.();
       }

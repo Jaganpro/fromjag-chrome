@@ -1,6 +1,6 @@
 {
   "name": "fromjag-chrome",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Shared banner, header, footer, plate index, and theme for the fromjag.com family of Astro sites.",
   "type": "module",
   "license": "MIT",
@@ -17,6 +17,7 @@
     "./chrome.css": "./src/styles/chrome.css",
     "./theme-prepaint.js": "./src/theme-prepaint.js",
     "./visual-check": "./scripts/visual-check.mjs",
+    "./chrome-lint": "./scripts/chrome-lint.mjs",
     "./components/*": "./src/components/*",
     "./fonts/*": "./src/fonts/*"
   },
@@ -28,11 +29,13 @@
     "README.md"
   ],
   "bin": {
-    "fromjag-visual-check": "./scripts/visual-check.mjs"
+    "fromjag-visual-check": "./scripts/visual-check.mjs",
+    "fromjag-chrome-lint": "./scripts/chrome-lint.mjs"
   },
   "scripts": {
     "demo": "npm --prefix demo run dev",
     "demo:build": "npm --prefix demo run build",
+    "chrome-lint": "node scripts/chrome-lint.mjs",
     "visual-check": "node scripts/visual-check.mjs"
   },
   "peerDependencies": {
