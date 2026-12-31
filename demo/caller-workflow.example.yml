@@ -1,0 +1,10 @@
+name: visual check
+
+on:
+  pull_request:
+
+jobs:
+  visual-check:
+    uses: Jaganpro/fromjag-chrome/.github/workflows/visual-check.yml@v1.0.0
+    with:
+      pages: '/,/about'

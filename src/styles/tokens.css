@@ -1,0 +1,100 @@
+/*
+ * Design Tokens — Fine Cold-Press Cotton Watercolor Paper & English Garden Pigments.
+ * Defaults to warm paper white (`light`) on all devices; night mode is opt-in.
+ */
+
+/* Jag Press — Custom cotton-paper calibrated display fork of Cormorant Garamond (SIL OFL 1.1) */
+@font-face {
+  font-family: 'Jag Press';
+  src: url('../fonts/JagPress-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Jag Press';
+  src: url('../fonts/JagPress-Medium.woff2') format('woff2');
+  font-weight: 500 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Jag Press';
+  src: url('../fonts/JagPress-Italic.woff2') format('woff2');
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Jag Press';
+  src: url('../fonts/JagPress-MediumItalic.woff2') format('woff2');
+  font-weight: 500 700;
+  font-style: italic;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: light;
+
+  /* Typography — Jag Press for bespoke display & plates; Newsreader for crisp long-form reading */
+  --font-display: 'Jag Press', 'Iowan Old Style', 'Palatino Linotype', Georgia, serif;
+  --font-serif: 'Newsreader', 'Iowan Old Style', 'Palatino Linotype', 'Book Antiqua', Georgia, serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+
+  /* Layout — fixed chrome width shared across all *.fromjag.com properties */
+  --measure: 44rem;
+  --measure-wide: 58rem;
+  --measure-chrome: 64rem;
+  --header-band-height: 330px;
+  --footer-band-height: 440px;
+
+  /* Fine archival cotton rag paper (default) */
+  --paper: #f9f5eb;
+  --paper-warm: #f2ebd9;
+  --paper-elevated: #f1eadb;
+  --ink: #22201d;
+  --ink-soft: #4e4a44;
+  --muted: #767067;
+  --rule: rgba(34, 32, 29, 0.11);
+  --accent: #2c5aa0;
+  --sketch-ink: #3c3630;
+  --paper-grain-opacity: 0.042;
+
+  /* Vivid English Garden × Renaissance Watercolor Pigments */
+  --pigment-cobalt: #2d5fc4;
+  --pigment-vermilion: #e04a3a;
+  --pigment-ochre: #e8a724;
+  --pigment-verdigris: #2a9375;
+  --pigment-magenta: #d4447e;
+  --pigment-violet: #7854c9;
+  --pigment-amber: #eb7e28;
+  --pigment-cerulean: #3b96dc;
+  --pigment-rose: #e36582;
+  --pigment-sage: #4d8a5b;
+}
+
+/* Optional night garden mode (only when explicitly selected by the reader) */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --paper: #182334;
+  --paper-warm: #1d2b40;
+  --paper-elevated: #203048;
+  --ink: #eef1f6;
+  --ink-soft: #c2ccdc;
+  --muted: #8ea0b8;
+  --rule: rgba(238, 241, 246, 0.14);
+  --accent: #82baff;
+  --sketch-ink: #cfd9e8;
+  --paper-grain-opacity: 0.032;
+}
+
+@media (max-width: 720px) {
+  :root {
+    --header-band-height: 275px;
+    --footer-band-height: 350px;
+  }
+}

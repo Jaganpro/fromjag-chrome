@@ -1,0 +1,16 @@
+node_modules/
+dist/
+.astro/
+demo/node_modules/
+demo/dist/
+demo/.astro/
+demo/public/fonts/
+.visual-check/
+visual-check-artifacts/
+playwright-report/
+test-results/
+/package-lock.json
+!demo/package-lock.json
+*.log
+.DS_Store
+

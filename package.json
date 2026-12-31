@@ -1,0 +1,49 @@
+{
+  "name": "fromjag-chrome",
+  "version": "1.0.0",
+  "description": "Shared banner, header, footer, plate index, and theme for the fromjag.com family of Astro sites.",
+  "type": "module",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Jaganpro/fromjag-chrome.git"
+  },
+  "exports": {
+    ".": "./src/index.ts",
+    "./plates": "./src/plates.ts",
+    "./astro": "./src/integration.ts",
+    "./styles.css": "./src/styles/chrome-bundle.css",
+    "./tokens.css": "./src/styles/tokens.css",
+    "./chrome.css": "./src/styles/chrome.css",
+    "./theme-prepaint.js": "./src/theme-prepaint.js",
+    "./visual-check": "./scripts/visual-check.mjs",
+    "./components/*": "./src/components/*",
+    "./fonts/*": "./src/fonts/*"
+  },
+  "files": [
+    "src",
+    "scripts",
+    "baselines",
+    "LICENSE",
+    "README.md"
+  ],
+  "bin": {
+    "fromjag-visual-check": "./scripts/visual-check.mjs"
+  },
+  "scripts": {
+    "demo": "npm --prefix demo run dev",
+    "demo:build": "npm --prefix demo run build",
+    "visual-check": "node scripts/visual-check.mjs"
+  },
+  "peerDependencies": {
+    "astro": "^5.0.0"
+  },
+  "peerDependenciesMeta": {
+    "playwright": {
+      "optional": true
+    }
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

@@ -1,0 +1,67 @@
+---
+import { formatPlateCaption, getPlate, PLATES, plateCaptionPrefix, type PlateId } from '../plates';
+
+interface Props {
+  site: PlateId;
+  region?: string;
+  coords?: string;
+}
+
+const { site, region = 'Côte de Nuits', coords = '47°10′N 4°57′E' } = Astro.props;
+const current = getPlate(site);
+const caption = formatPlateCaption(site, region, coords);
+const compactCaption = plateCaptionPrefix(site);
+---
+
+<div class="plate-index" data-plate-index>
+  <button
+    type="button"
+    class="plate-index__trigger"
+    data-plate-trigger
+    aria-expanded="false"
+    aria-controls="plate-index-card"
+    aria-label="List of plates"
+  >
+    <span class="plate-index__caption plate-index__caption--full" data-plate-caption>{caption}</span>
+    <span class="plate-index__caption plate-index__caption--compact">{compactCaption}</span>
+  </button>
+
+  <div
+    id="plate-index-card"
+    class="plate-index__card"
+    data-plate-card
+    hidden
+    role="navigation"
+    aria-label="List of Plates"
+  >
+    <p class="plate-index__heading">List of Plates</p>
+    <ol class="plate-index__list">
+      {
+        PLATES.map((plate) => {
+          const here = plate.id === current.id;
+          const descriptor = here ? `${plate.descriptor} · you are here` : plate.descriptor;
+          const row = (
+            <>
+              <span class="plate-index__num">Pl. {plate.roman}</span>
+              <span class="plate-index__name">{plate.name}</span>
+              <span class="plate-index__desc">{descriptor}</span>
+            </>
+          );
+          return (
+            <li>
+              {here ? (
+                <div class="plate-index__row is-current" aria-current="page">
+                  {row}
+                </div>
+              ) : (
+                <a class="plate-index__row" href={plate.href}>
+                  {row}
+                </a>
+              )}
+            </li>
+          );
+        })
+      }
+    </ol>
+  </div>
+</div>

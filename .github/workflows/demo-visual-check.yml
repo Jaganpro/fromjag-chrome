@@ -1,0 +1,14 @@
+name: demo visual check
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  demo:
+    uses: ./.github/workflows/visual-check.yml
+    with:
+      working-directory: demo
+      pages: '/,/about'
+      pixel-compare: false
