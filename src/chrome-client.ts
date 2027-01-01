@@ -24,8 +24,10 @@ function bindThemeControls() {
       };
 
       const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      if (document.startViewTransition && !reduced) {
-        document.startViewTransition(apply);
+      if (document.startViewTransition && !reduced && document.visibilityState === 'visible') {
+        const vt = document.startViewTransition(apply);
+        vt.ready.catch(() => {});
+        vt.finished.catch(() => {});
       } else {
         apply();
       }
