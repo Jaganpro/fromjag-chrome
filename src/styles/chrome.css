@@ -11,7 +11,9 @@ html {
   font-size: 18px;
   line-height: 1.68;
   -webkit-font-smoothing: antialiased;
+  -webkit-text-size-adjust: 100%;
   text-rendering: optimizeLegibility;
+  scrollbar-gutter: stable;
   overflow-x: clip;
 }
 
@@ -37,6 +39,19 @@ a {
   text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
   text-underline-offset: 0.2em;
   text-decoration-thickness: 1px;
+}
+
+a,
+button,
+[role='button'] {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button,
+[role='button'] {
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 a:hover {
@@ -190,6 +205,11 @@ a:hover {
   color: rgba(46, 41, 36, 0.84);
   cursor: pointer;
   user-select: none;
+  transition: transform var(--dur-press) var(--ease-out), color 140ms ease;
+}
+
+.plate-index__trigger:active {
+  transform: scale(0.97);
 }
 
 .plate-index__trigger:hover,
@@ -239,6 +259,10 @@ a:hover {
   background: color-mix(in srgb, var(--paper) 92%, white);
   box-shadow: 0 10px 28px rgba(34, 32, 29, 0.1);
   color: var(--ink);
+  transform-origin: top right;
+  opacity: 0;
+  transform: scale(0.96) translateY(-3px);
+  transition: opacity 180ms var(--ease-out), transform 180ms var(--ease-out);
 }
 
 .plate-index__card[hidden] {
@@ -246,23 +270,29 @@ a:hover {
 }
 
 .plate-index__card.is-open {
-  animation: plate-index-in 160ms ease;
+  opacity: 1;
+  transform: none;
 }
 
-@keyframes plate-index-in {
-  from {
+@starting-style {
+  .plate-index__card.is-open {
     opacity: 0;
-    transform: translateY(-3px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
+    transform: scale(0.96) translateY(-3px);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .plate-index__card,
   .plate-index__card.is-open {
-    animation: none;
+    transform: none;
+    transition: opacity 140ms ease;
+  }
+
+  @starting-style {
+    .plate-index__card.is-open {
+      opacity: 0;
+      transform: none;
+    }
   }
 }
 
@@ -497,10 +527,15 @@ a.plate-index__row:hover .plate-index__name {
   padding: 0.18rem 0.5rem;
   border-radius: 999px;
   cursor: pointer;
+  transition: transform var(--dur-press) var(--ease-out), color 140ms ease, background-color 140ms ease, border-color 140ms ease;
 }
 
 .theme-toggle button:hover {
   color: var(--ink);
+}
+
+.theme-toggle button:active {
+  transform: scale(0.97);
 }
 
 .theme-toggle button[aria-pressed='true'] {
@@ -515,6 +550,11 @@ a.plate-index__row:hover .plate-index__name {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .plate-index__trigger:active,
+  .theme-toggle button:active {
+    transform: none;
+  }
+
   ::view-transition-old(root),
   ::view-transition-new(root) {
     animation-duration: 0ms;

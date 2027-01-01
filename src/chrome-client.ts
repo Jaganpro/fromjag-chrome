@@ -5,6 +5,8 @@ function syncThemeButtons() {
   document.querySelectorAll<HTMLButtonElement>('[data-set-theme]').forEach((btn) => {
     btn.setAttribute('aria-pressed', String(btn.dataset.setTheme === current));
   });
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute('content', current === 'dark' ? '#182334' : '#f9f5eb');
 }
 
 function bindThemeControls() {
