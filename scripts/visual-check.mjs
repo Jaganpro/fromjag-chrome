@@ -347,8 +347,9 @@ async function createCdpDriver() {
           if (!ok) throw new Error(`Could not find selector to click: ${selector}`);
         },
         async press(key) {
-          await send('Input.dispatchKeyEvent', { type: 'keyDown', key, code: key }, sessionId);
-          await send('Input.dispatchKeyEvent', { type: 'keyUp', key, code: key }, sessionId);
+          const extra = key === 'Escape' ? { windowsVirtualKeyCode: 27, nativeVirtualKeyCode: 27 } : {};
+          await send('Input.dispatchKeyEvent', { type: 'keyDown', key, code: key, ...extra }, sessionId);
+          await send('Input.dispatchKeyEvent', { type: 'keyUp', key, code: key, ...extra }, sessionId);
         },
         async screenshot(filePath, opts = {}) {
           const params = { format: 'png' };
@@ -578,6 +579,81 @@ function checkChromeContract(probe, { label, width, dpr, theme }) {
   return errs;
 }
 
+async function runLightboxTopLayerCheck(driver, url, dpr, { outDir = '', label = '', saveShots = false } = {}) {
+  const errs = [];
+  await driver.withPage({ width: 1280, height: 900, dpr, mobile: false }, async (page) => {
+    await page.goto(url);
+    await sleep(450);
+
+    const lightboxTriggerSel = await page.eval(`(() => {
+      const sel = '[data-gallery-open], [data-pose-open], [data-dict-open]';
+      const el = Array.from(document.querySelectorAll(sel)).find((n) => {
+        const r = n.getBoundingClientRect();
+        return r.width > 0 && r.height > 0 && !n.closest('[hidden]');
+      });
+      if (!el) return null;
+      el.setAttribute('data-vc-lb-trigger', '1');
+      return '[data-vc-lb-trigger="1"]';
+    })()`);
+
+    if (!lightboxTriggerSel) return;
+
+    await page.eval(`window.scrollTo(0, 0)`);
+    await page.click(lightboxTriggerSel);
+    await sleep(320);
+
+    if (saveShots && outDir) {
+      const lbShot = join(outDir, `${slug(label || url)}-lightbox-1280.png`);
+      await page.screenshot(lbShot, { fullPage: false });
+    }
+
+    const lbCheck = await page.eval(`(() => {
+      const dlg = document.querySelector('dialog[open]');
+      const legacy = document.querySelector('.lightbox.is-open');
+      const hitInfo = (x, y) => {
+        const el = document.elementFromPoint(x, y);
+        return {
+          tag: el ? el.tagName.toLowerCase() : null,
+          inChrome: Boolean(el && el.closest('.art-band, .site-header, .site-footer, .site-nav')),
+          inDialog: Boolean(el && dlg && (el === dlg || dlg.contains(el))),
+          outer: el ? el.outerHTML.slice(0, 120) : null,
+        };
+      };
+      return {
+        hasNativeModal: Boolean(dlg && dlg.matches(':modal')),
+        hasLegacyDiv: Boolean(legacy && legacy.tagName.toLowerCase() !== 'dialog'),
+        topBandHit: hitInfo(Math.round(window.innerWidth / 2), 24),
+        headerHit: hitInfo(Math.round(window.innerWidth / 2), 210),
+      };
+    })()`);
+
+    if (lbCheck.hasLegacyDiv) {
+      errs.push(`Lightbox on ${url} uses a non-<dialog> .lightbox element (trapped under .shell z-index: 2)`);
+    }
+    if (!lbCheck.hasNativeModal) {
+      errs.push(`Lightbox on ${url} did not open a native :modal <dialog> via showModal() (${JSON.stringify(lbCheck)})`);
+    }
+    if (lbCheck.topBandHit.inChrome) {
+      errs.push(`Lightbox on ${url} is occluded by top header art band (hit: ${lbCheck.topBandHit.outer})`);
+    }
+    if (lbCheck.headerHit.inChrome) {
+      errs.push(`Lightbox on ${url} is occluded by site header/nav (hit: ${lbCheck.headerHit.outer})`);
+    }
+
+    await page.press('Escape');
+    await sleep(180);
+    const lbStillOpen = await page.eval(`Boolean(document.querySelector('dialog[open]'))`);
+    if (lbStillOpen) {
+      errs.push(`Lightbox <dialog> failed to close on Escape on ${url}`);
+    }
+
+    if (page.errors.length) {
+      errs.push(`Lightbox console errors on ${url}: ${page.errors.join('; ')}`);
+    }
+  });
+  return errs;
+}
+
 async function runViewTransitionSelfHealCheck(driver, url, dpr) {
   const errs = [];
   const expectedDpr = Math.min(dpr, 2);
@@ -756,6 +832,15 @@ async function main() {
           );
         }
       }
+
+      // Run top-layer Lightbox occlusion regression check (auto-skips pages without lightbox triggers)
+      failures.push(
+        ...(await runLightboxTopLayerCheck(driver, target.url, args.dpr, {
+          outDir: args.outDir,
+          label: target.label,
+          saveShots: args.saveShots,
+        })),
+      );
 
       // Run live View-Transition click-Jag + GPU transform-reset self-heal + interactive checks
       failures.push(...(await runViewTransitionSelfHealCheck(driver, target.url, args.dpr)));

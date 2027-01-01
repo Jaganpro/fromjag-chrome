@@ -12,6 +12,7 @@
  *    - No layout-thrashing properties (`height`/`width`/`top`/`left`/`margin`/`padding`) in `@keyframes`
  *    - Every `:hover` rule modifying `transform` must live inside `@media (hover: hover) and (pointer: fine)`
  *    - Never set `user-select: none` on `html` or `body`
+ *    - Never use `position: fixed` overlays inside consumer pages (`.shell` sits at `z-index: 2` under `.art-band--header` `z-index: 3` & `.site-header` `z-index: 20`; use native `<dialog>` + `.showModal()` Top Layer instead)
  * 3. Checks shared SiteChrome metadata contracts.
  */
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
@@ -236,6 +237,12 @@ function lintCssFile(filePath, root, { checkProtected = true } = {}) {
       ) {
         issues.push(
           `${rel}:${rule.line} sets "${prop}: none" on "${rule.selector}". Restrict user-select: none to interactive controls only.`,
+        );
+      }
+
+      if (checkProtected && prop === 'position' && /^fixed$/i.test(val) && !okBypass) {
+        issues.push(
+          `${rel}:${rule.line} (${rule.selector}) uses "position: fixed". Page content lives inside .shell (z-index: 2), so fixed overlays are occluded by .art-band--header (z-index: 3) and .site-header (z-index: 20). Use a native <dialog> opened via .showModal() (Top Layer) instead.`,
         );
       }
     }
